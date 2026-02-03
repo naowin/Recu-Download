@@ -23,13 +23,14 @@ func parallelService(cfg config.Config) {
 	}
 	var wg sync.WaitGroup
 	for _, playList := range playlists {
+
 		if playList.IsNil() {
 			continue
 		}
 		wg.Add(1)
 		go func(playList playlist.Playlist) {
 			defer wg.Done()
-			if cfg.GetVideo(playList) == nil {
+			if cfg.GetVideo(playList) != nil {
 				return
 			}
 			err := os.WriteFile(playList.Filename+".m3u8", playList.M3u8, 0666)
@@ -70,7 +71,7 @@ func hybridService(cfg config.Config) {
 				if playList.IsNil() {
 					continue
 				}
-				if cfg.GetVideo(playList) == nil {
+				if cfg.GetVideo(playList) != nil {
 					continue
 				}
 				err := os.WriteFile(playList.Filename+".m3u8", playList.M3u8, 0666)
@@ -93,7 +94,7 @@ func serialService(cfg config.Config) {
 			continue
 		}
 		fmt.Printf("%d/%d:\n", i+1, len(playlists))
-		if cfg.GetVideo(playList) == nil {
+		if cfg.GetVideo(playList) != nil {
 			continue
 		}
 		err := os.WriteFile(playList.Filename+".m3u8", playList.M3u8, 0666)
@@ -201,9 +202,7 @@ func main() {
 	}
 	if cfg.Empty() {
 		fmt.Println("please modify config.json")
-		if tools.Argparser(2) != "parse" {
-			return
-		}
+		return
 	}
 	switch tools.Argparser(2) {
 	case "playlist":
@@ -222,6 +221,7 @@ func main() {
 	case "hybrid":
 		hybridService(cfg)
 	case "parse":
+		fmt.Println(tools.Argparser(3))
 		err := cfg.ParseHtml(tools.Argparser(3))
 		if err != nil {
 			fmt.Println(err)

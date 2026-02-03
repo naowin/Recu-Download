@@ -15,8 +15,8 @@ type Playlist struct {
 	Filename string
 }
 
-func New(raw_m3u8 []byte, url string, jsonLoc int) (playList Playlist, err error) {
-	filename, err := parsePlaylistUrl(url)
+func New(raw_m3u8 []byte, url string, id string, jsonLoc int) (playList Playlist, err error) {
+	filename, err := parsePlaylistUrl(url, id)
 	if err != nil {
 		return playList, err
 	}
@@ -81,7 +81,7 @@ func (p *Playlist) PlaylistOrigin() (domain string, err error) {
 }
 
 // creates the filename from a given m3u8 url
-func parsePlaylistUrl(url string) (filename string, err error) {
+func parsePlaylistUrl(url string, id string) (filename string, err error) {
 	urlSplit := strings.Split(url, "/")
 	if len(urlSplit) < 6 {
 		return "", fmt.Errorf("wrong url format")
@@ -96,7 +96,9 @@ func parsePlaylistUrl(url string) (filename string, err error) {
 	if len(dateSplit[0]) == 4 {
 		dateSplit[0] = dateSplit[0][2:]
 	}
-	filename = fmt.Sprintf("CB_%s_%s-%s-%s_%s-%s", username, dateSplit[0], dateSplit[1], dateSplit[2], dateSplit[3], dateSplit[4])
+
+	username = strings.ToUpper(username[0:1]) + username[1:len(username)]
+	filename = fmt.Sprintf("%s - 20%s.%s.%s %s.%s [%s]", username, dateSplit[0], dateSplit[1], dateSplit[2], dateSplit[3], dateSplit[4], id)
 	return
 }
 

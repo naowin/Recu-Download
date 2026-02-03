@@ -60,6 +60,7 @@ func (config Config) parseMaxRes() int {
 // Saves video to working directory
 func (config *Config) GetVideo(playList playlist.Playlist) error {
 	url, duration, startIndex, err, _ := parseUrl(config.Urls[playList.JsonLoc])
+	fmt.Print(url)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, err)
 		return err
@@ -212,7 +213,7 @@ func (config Config) ParseHtml(url string) (err error) {
 	urlSplit := strings.Split(url, "/")
 	name := urlSplit[4]
 	prefix := strings.Join(urlSplit[:3], "/")
-	urls := config.Urls
+	var urls []any
 	lines := strings.Split(string(resp), "\n")
 	for _, v := range lines {
 		code, err := tools.SearchString(v, fmt.Sprintf(`href="/%s/video/`, name), `/play"`)
@@ -221,6 +222,7 @@ func (config Config) ParseHtml(url string) (err error) {
 		}
 		urls = append(urls, fmt.Sprintf("%s/%s/video/%s/play", prefix, name, code))
 	}
+	fmt.Println(fmt.Sprintf("Added %d urls to config.json", len(urls)))
 	config.Urls = urls
 	err = config.Save()
 	return

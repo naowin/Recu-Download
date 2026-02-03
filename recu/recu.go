@@ -146,10 +146,57 @@ func Parse(siteUrl string, header map[string]string, jsonLoc, maxRes int) (playL
 			playlistLines[i] = prefix + line
 		}
 	}
-	playList, err = playlist.New([]byte(strings.Join(playlistLines, "\n")), playlistUrl, jsonLoc)
+	playList, err = playlist.New([]byte(strings.Join(playlistLines, "\n")), playlistUrl, id, jsonLoc)
 	if err != nil {
 		errorType = "panic"
 	}
+
+	_, err = os.Stat(playList.Filename + ".jpg")
+	if !os.IsNotExist(err) {
+		fmt.Printf("\r\033[2KSKipping IMG Download: Allready Exist!\n" + playList.Filename + ".jpg\n")
+		return
+	} else {
+		fmt.Printf("\r\033[2KDownloading IMG Complete")
+		img, img_err := tools.SearchString(string(htmldata), `background-image: url('`, `'`)
+		if img_err != nil {
+			errorType = "panic"
+			return
+		}
+
+		img_url := strings.ReplaceAll(img, "amp;", "")
+
+		img_resp, img_err := parseDownloadLoop(img_url, 10, tools.FormatedHeader(header, "", 1))
+		if img_err != nil {
+			errorType = "panic"
+			return
+		}
+
+		username := strings.Split(siteUrl, "/")[3]
+		username = strings.ToUpper(username[0:1]) + username[1:]
+
+		img_name := strings.Split(img, "?")[0]
+		img_name = img_name[strings.LastIndex(img_name, "/")+1 : strings.Index(img_name, ".jpg")]
+		img_name = strings.ReplaceAll(img_name, "-", ".")
+		img_name = strings.ReplaceAll(img_name, ",", " ")
+		img_name = username + " - " + img_name + " [" + id + "].jpg"
+
+		img_file, img_err := os.Create(img_name)
+		if img_err != nil {
+			errorType = "panic"
+			return
+		}
+
+		defer img_file.Close()
+
+		_, img_err = img_file.Write(img_resp)
+		if img_err != nil {
+			errorType = "panic"
+			return
+		}
+
+		fmt.Printf("\r\033[2KDownloading IMG Complete: " + playList.Filename + ".jpg\n")
+	}
+
 	return
 }
 
